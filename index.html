@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Silver Care - 복약 안내</title>
+    <style>
+        :root { --bg-color: #abc1d1; --kakao-yellow: #fee500; --text-brown: #3c1e1e; }
+        body { background-color: var(--bg-color); font-family: 'Malgun Gothic', sans-serif; margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; }
+        .lang-bar { width: 100%; max-width: 400px; display: flex; justify-content: flex-end; gap: 10px; margin-bottom: 20px; }
+        button { border: none; padding: 8px 16px; border-radius: 20px; cursor: pointer; font-weight: bold; background: white; transition: 0.3s; }
+        button.active { background-color: var(--kakao-yellow); border: 1px solid #e0c500; }
+        .container { width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 15px; }
+        .date-tag { background: rgba(0,0,0,0.2); color: white; padding: 5px 15px; border-radius: 15px; font-size: 0.8em; align-self: center; }
+        .bubble { background: white; padding: 15px; border-radius: 15px; color: var(--text-brown); box-shadow: 2px 2px 5px rgba(0,0,0,0.1); position: relative; }
+        .bubble h2 { margin: 0 0 10px 0; font-size: 1.1em; color: #d32f2f; border-bottom: 1px solid #eee; padding-bottom: 5px; }
+        .med-item { margin-bottom: 10px; }
+        .med-item strong { color: #000; }
+        .tip-box { background-color: #fef01b; font-weight: bold; }
+        ul { margin: 5px 0; padding-left: 20px; }
+    </style>
+</head>
+<body>
+
+    <div class="lang-bar">
+        <button id="btn-ko" class="active" onclick="fetchData('ko')">한국어</button>
+        <button id="btn-en" onclick="fetchData('en')">English</button>
+    </div>
+
+    <div class="container">
+        <div id="date" class="date-tag">데이터 로딩 중...</div>
+        
+        <div class="bubble">
+            <h2 id="medHeader">오늘의 약</h2>
+            <div id="med-list"></div>
+        </div>
+
+        <div class="bubble tip-box">
+            <span>💡 건강 관리 팁</span>
+            <ul id="tip-list"></ul>
+        </div>
+    </div>
+
+    <script>
+        async function fetchData(lang) {
+            // 버튼 활성화 스타일 제어
+            document.querySelectorAll('button').forEach(btn => btn.classList.remove('active'));
+            if(lang === 'ko') document.getElementById('btn-ko').classList.add('active');
+            else document.getElementById('btn-en').classList.add('active');
+
+            try {
+                // 백엔드 서버에서 데이터 가져오기
+                const response = await fetch(`http://127.0.0.1{lang}`);
+                if (!response.ok) throw new Error('서버 응답 에러');
+                
+                const data = await response.json();
+
+                // 화면 데이터 교체
+                document.getElementById('date').innerText = data.date;
+                document.getElementById('medHeader').innerText = data.medHeader;
+                
+                let medHtml = '';
+                data.medications.forEach(m => {
+                    medHtml += `<div class="med-item"><strong>${m.name}</strong> (${m.use})<br>➔ ${m.time}</div>`;
+                });
+                document.getElementById('med-list').innerHTML = medHtml;
+
+                let tipHtml = '';
+                data.tips.forEach(t => { tipHtml += `<li>${t}</li>`; });
+                document.getElementById('tip-list').innerHTML = tipHtml;
+
+            } catch (error) {
+                console.error("데이터를 가져오는데 실패했습니다:", error);
+                document.getElementById('med-list').innerHTML = "<p style='color:red;'>서버 연결 실패! <br>백엔드가 실행 중인지 확인하세요.</p>";
+            }
+        }
+
+        // 페이지가 열리면 바로 한국어 데이터 로드
+        window.onload = () => fetchData('ko');
+    </script>
+</body>
+</html>
